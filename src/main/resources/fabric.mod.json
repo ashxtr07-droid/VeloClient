@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "veloclient",
+  "version": "${version}",
+  "name": "VeloClient",
+  "description": "Winter-themed client-side HUD editor and utility mod.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.velo.mc.VeloClient"] },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.2", "java": ">=25", "fabric-api": "*" }
+}
