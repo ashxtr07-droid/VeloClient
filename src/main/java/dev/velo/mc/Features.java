@@ -34,11 +34,13 @@ final class Features {
     private final Minecraft mc = Minecraft.getInstance();
 
     // Session state, updated by tick()
-    private final long sessionStart = System.currentTimeMillis();
+    final long sessionStart = System.currentTimeMillis();
     private long stopwatchStart, timerEnd;
-    private double speed, vSpeed, maxSpeed, travelled;
-    private Vec3 last, deathPos, waypoint, spawn;
-    private String deathDim = "", waypointDim = "";
+    double speed, vSpeed, maxSpeed, travelled;
+    float lastDamage;
+    long hurtAt, movedAt = System.currentTimeMillis();
+    Vec3 last, deathPos, waypoint, spawn;
+    String deathDim = "", waypointDim = "";
     private int deaths, leftClicks, rightClicks, hurtTaken;
     private float lastHealth = -1;
     private final long[] lClicks = new long[40], rClicks = new long[40];
@@ -52,6 +54,7 @@ final class Features {
         f.alerts();
         f.actions();
         f.toggles();
+        Extras.register(reg, f);
         return f;
     }
 
@@ -69,10 +72,11 @@ final class Features {
                 maxSpeed = Math.max(maxSpeed, speed);
             }
         }
+        if (last == null || now.distanceToSqr(last) > .0004) movedAt = System.currentTimeMillis();
         last = now;
         float hp = p.getHealth();
         if (lastHealth > 0 && hp <= 0) { deaths++; deathPos = now; deathDim = dim(); }
-        if (lastHealth > 0 && hp < lastHealth) hurtTaken++;
+        if (lastHealth > 0 && hp < lastHealth) { hurtTaken++; lastDamage = lastHealth - hp; hurtAt = System.currentTimeMillis(); }
         lastHealth = hp;
     }
 
@@ -92,21 +96,20 @@ final class Features {
     }
 
     // ---- HUD information ----
-    private void info(String id, String name, String desc, Category cat, Supplier<String[]> lines) {
+    void info(String id, String name, String desc, Category cat, Supplier<String[]> lines) {
         Feature f = reg.add(new Feature(id, name, desc, cat, Kind.HUD));
         f.lines = () -> mc.player == null || mc.level == null ? NONE : lines.get();
     }
-    private static String[] one(String s) { return new String[] {s}; }
-    private static String fmt(String f, Object... a) { return String.format(Locale.ROOT, f, a); }
+    static String[] one(String s) { return new String[] {s}; }
+    static String fmt(String f, Object... a) { return String.format(Locale.ROOT, f, a); }
     private static String clock(long ms) { long s = ms / 1000; return fmt("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60); }
-    private String dim() { return mc.level.dimension().identifier().getPath(); }
-    private BlockPos pos() { return mc.player.blockPosition(); }
+    String dim() { return mc.level.dimension().identifier().getPath(); }
+    BlockPos pos() { return mc.player.blockPosition(); }
 
     private void hud() {
         Category H = Category.HUD, P = Category.PVP, G = Category.GAMEPLAY, S = Category.SOCIAL, F = Category.PERFORMANCE;
         // Performance
         info("fps", "FPS Counter", "Frames per second.", F, () -> one("FPS: " + mc.getFps()));
-        info("frametime", "Frame Time", "Average milliseconds per frame.", F, () -> one(fmt("Frame: %.1f ms", 1000f / Math.max(1, mc.getFps()))));
         info("memory", "Memory Usage", "Java heap in use; minimise to hide the limit.", F, () -> {
             Runtime r = Runtime.getRuntime();
             return new String[] {"RAM: " + (r.totalMemory() - r.freeMemory()) / 1048576 + " MB", "Limit: " + r.maxMemory() / 1048576 + " MB"};
@@ -120,7 +123,6 @@ final class Features {
         });
         info("chunk", "Chunk Position", "Current chunk and position inside it.", H, () -> new String[] {
                 fmt("Chunk: %d %d", pos().getX() >> 4, pos().getZ() >> 4), fmt("In chunk: %d %d", pos().getX() & 15, pos().getZ() & 15)});
-        info("region", "Region File", "Name of the region file you stand in.", G, () -> one(fmt("r.%d.%d.mca", pos().getX() >> 9, pos().getZ() >> 9)));
         info("direction", "Facing Direction", "Cardinal direction and axis.", H, () -> {
             String d = mc.player.getDirection().getName();
             String axis = d.equals("north") ? "-Z" : d.equals("south") ? "+Z" : d.equals("east") ? "+X" : "-X";
@@ -167,6 +169,17 @@ final class Features {
         gear("boots", "Boots Durability", EquipmentSlot.FEET);
         gear("mainhand", "Held Item Info", EquipmentSlot.MAINHAND);
         gear("offhand", "Offhand Item Info", EquipmentSlot.OFFHAND);
+        bar("health", () -> mc.player.getHealth() / mc.player.getMaxHealth());
+        bar("hunger", () -> mc.player.getFoodData().getFoodLevel() / 20.0);
+        bar("xp", () -> mc.player.experienceProgress);
+        for (var e : new Object[][] {{"helmet", EquipmentSlot.HEAD}, {"chest", EquipmentSlot.CHEST}, {"legs", EquipmentSlot.LEGS}, {"boots", EquipmentSlot.FEET}, {"mainhand", EquipmentSlot.MAINHAND}, {"offhand", EquipmentSlot.OFFHAND}}) {
+            EquipmentSlot slot = (EquipmentSlot) e[1];
+            bar((String) e[0], () -> {
+                ItemStack s = mc.player.getItemBySlot(slot);
+                return s.isDamageableItem() ? 1 - (double) s.getDamageValue() / s.getMaxDamage() : -1;
+            });
+            Visuals.ICONS.put((String) e[0], () -> mc.player == null ? ItemStack.EMPTY : mc.player.getItemBySlot(slot));
+        }
         count("totems", "Totem Count", "Totems of Undying carried.", "Totems", Items.TOTEM_OF_UNDYING);
         count("gapples", "Golden Apple Count", "Golden apples carried.", "Gapples", Items.GOLDEN_APPLE);
         count("pearls", "Ender Pearl Count", "Ender pearls carried.", "Pearls", Items.ENDER_PEARL);
@@ -204,10 +217,8 @@ final class Features {
         });
         info("server", "Server Address", "Address of the server you are on.", S, () -> one("Server: " + (mc.getCurrentServer() == null ? "singleplayer" : mc.getCurrentServer().ip)));
         info("players", "Player Count", "Players in the server list.", S, () -> mc.getConnection() == null ? NONE : one("Online: " + mc.getConnection().getOnlinePlayers().size()));
-        info("name", "Name Tag", "Shows your player name.", S, () -> one(mc.player.getName().getString()));
         // Time
         time("clock", "Real Time Clock", "HH:mm");
-        time("clock12", "12 Hour Clock", "hh:mm a");
         time("date", "Calendar Date", "EEE d MMM yyyy");
         info("session", "Session Timer", "Time since the game started.", Category.UTILITIES, () -> one("Session: " + clock(System.currentTimeMillis() - sessionStart)));
         info("playreminder", "Break Reminder", "Suggests a break after each hour.", Category.ACCESSIBILITY, () -> {
@@ -249,7 +260,10 @@ final class Features {
         });
     }
 
-    private int total(Item item) {
+    void bar(String id, java.util.function.DoubleSupplier value) {
+        reg.get(id).bar = () -> mc.player == null ? -1 : value.getAsDouble();
+    }
+    int total(Item item) {
         int n = 0;
         var inv = mc.player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(item)) n += inv.getItem(i).getCount();
@@ -260,8 +274,9 @@ final class Features {
         for (int i = 0; i < 36; i++) if (mc.player.getInventory().getItem(i).isEmpty()) n++;
         return n;
     }
-    private void count(String id, String name, String desc, String label, Item item) {
+    void count(String id, String name, String desc, String label, Item item) {
         info(id, name, desc, Category.PVP, () -> one(label + ": " + total(item)));
+        Visuals.ICONS.put(id, () -> new ItemStack(item));
     }
     private void time(String id, String name, String pattern) {
         DateTimeFormatter f = DateTimeFormatter.ofPattern(pattern);
@@ -292,10 +307,10 @@ final class Features {
     }
 
     // ---- One-shot actions ----
-    private void action(String id, String name, String desc, Category c, Runnable run) {
+    void action(String id, String name, String desc, Category c, Runnable run) {
         reg.add(new Feature(id, name, desc, c, Kind.ACTION)).action = () -> { if (mc.player != null) run.run(); };
     }
-    private void say(String s) { mc.player.sendOverlayMessage(Component.literal(s)); }
+    void say(String s) { mc.player.sendOverlayMessage(Component.literal(s)); }
     private void copy(String s) { mc.keyboardHandler.setClipboard(s); say("Copied: " + s); }
     private void actions() {
         Category U = Category.UTILITIES, S = Category.SOCIAL;
@@ -311,7 +326,7 @@ final class Features {
     }
 
     // ---- Shortcuts for vanilla settings; the old value is restored on disable ----
-    private <T> void option(String id, String name, String desc, Category c, Supplier<OptionInstance<T>> opt, T value) {
+    <T> void option(String id, String name, String desc, Category c, Supplier<OptionInstance<T>> opt, T value) {
         Feature f = reg.add(new Feature(id, name, desc, c, Kind.TOGGLE));
         Object[] old = new Object[1];
         f.onEnable = () -> {

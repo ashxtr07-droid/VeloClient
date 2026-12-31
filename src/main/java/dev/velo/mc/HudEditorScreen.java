@@ -24,7 +24,11 @@ final class HudEditorScreen extends BaseScreen {
     @Override
     void draw(GuiGraphicsExtractor g, int mx, int my) {
         Theme t = Theme.current();
-        g.fill(0, 0, width, height, 0x50000000);
+        g.fillGradient(0, 0, width, height, 0x60000814, 0x90081830);
+        if (drag != null) {
+            g.fill(width / 2, 0, width / 2 + 1, height, 0x507FDBFF);
+            g.fill(0, height / 2, width, height / 2 + 1, 0x507FDBFF);
+        }
         rects.clear();
         int index = 0;
         for (Feature f : VeloClient.registry.all()) {
@@ -40,7 +44,10 @@ final class HudEditorScreen extends BaseScreen {
                 g.fill(r.x() + r.w() - 1, r.y(), r.x() + r.w(), r.y() + r.h(), c);
             }
         }
-        g.centeredText(font, "CUSTOMIZE HUD - " + "profile " + VeloClient.layout.profile(), width / 2, height / 2 - 30, t.accent());
+        t.card(g, width / 2 - 92, height / 2 - 46, 184, 86, t.panel(), t.border());
+        g.centeredText(font, "\u2744 CUSTOMIZE HUD \u2744", width / 2, height / 2 - 39, t.accent());
+        g.centeredText(font, "Profile " + VeloClient.layout.profile() + " \u2022 drag, scroll, shift-click", width / 2, height / 2 - 27, t.dim());
+        t.card(g, width / 2 - 58, height / 2 - 15, 116, 30, 0x00000000, Hud.alpha(t.accent(), .45f));
         button(g, width / 2 - 55, height / 2 - 12, 110, 24, "\u2744 MAIN MENU", false, mx, my, () -> minecraft.gui.setScreen(new MenuScreen()));
         button(g, width / 2 - 55, height / 2 + 16, 53, 16, "Undo", false, mx, my, VeloClient.layout::undo);
         button(g, width / 2 + 2, height / 2 + 16, 53, 16, "Redo", false, mx, my, VeloClient.layout::redo);

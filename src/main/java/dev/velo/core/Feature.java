@@ -11,6 +11,8 @@ public final class Feature {
     public final Category category;
     public final Kind kind;
     public Supplier<String[]> lines;
+    /** Optional 0..1 progress bar under a HUD element; negative means none. */
+    public java.util.function.DoubleSupplier bar;
     public Runnable onEnable, onDisable, action, onTick;
 
     public Feature(String id, String name, String description, Category category, Kind kind) {

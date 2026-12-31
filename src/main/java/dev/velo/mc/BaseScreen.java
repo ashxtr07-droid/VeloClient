@@ -22,17 +22,13 @@ abstract class BaseScreen extends Screen {
 
     abstract void draw(GuiGraphicsExtractor g, int mx, int my);
 
-    void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int edge) {
-        // one-pixel corner cut gives a soft rounded look for four fills
-        g.fill(x + 1, y, x + w - 1, y + h, edge);
-        g.fill(x, y + 1, x + w, y + h - 1, edge);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
-    }
+    /** Invisible click area. */
+    void area(int x, int y, int w, int h, Runnable run) { hits.add(new Hit(x, y, w, h, run)); }
 
     void button(GuiGraphicsExtractor g, int x, int y, int w, int h, String label, boolean active, int mx, int my, Runnable run) {
         Theme t = Theme.current();
         boolean hover = mx >= x && my >= y && mx < x + w && my < y + h;
-        panel(g, x, y, w, h, active ? t.on() : t.panel(), hover ? t.accent() : t.border());
+        t.card(g, x, y, w, h, active ? t.on() : t.panel(), hover ? t.accent() : t.border());
         String s = font.width(label) > w - 4 ? font.plainSubstrByWidth(label, w - 8) + ".." : label;
         g.text(font, s, x + (w - font.width(s)) / 2, y + (h - 8) / 2, t.text());
         hits.add(new Hit(x, y, w, h, run));

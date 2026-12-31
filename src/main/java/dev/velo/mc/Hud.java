@@ -5,6 +5,7 @@ import dev.velo.core.Layout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.ItemStack;
 
 final class Hud {
     record Rect(Feature feature, int x, int y, int w, int h) {
@@ -13,6 +14,11 @@ final class Hud {
 
     /** Draws enabled elements; in the editor, hidden-when-empty ones show their name so they can be moved. */
     static void draw(GuiGraphicsExtractor g, boolean editing) {
+        if (!editing && Minecraft.getInstance().player != null) {
+            Visuals.OVERLAYS.forEach((id, overlay) -> {
+                if (VeloClient.enabled(VeloClient.registry.get(id))) overlay.accept(g);
+            });
+        }
         int index = 0;
         for (Feature f : VeloClient.registry.all()) {
             if (f.kind != Feature.Kind.HUD || !VeloClient.enabled(f)) continue;
@@ -31,22 +37,52 @@ final class Hud {
             lines = new String[] {f.name};
         }
         Layout.Box b = box(f, index);
-        Font font = Minecraft.getInstance().font;
+        Minecraft mc = Minecraft.getInstance();
+        Font font = mc.font;
         Theme t = Theme.current();
+        boolean live = mc.player != null;
+        Visuals.Panel custom = live && !b.minimized() ? Visuals.PANELS.get(f.id) : null;
+        ItemStack icon = ItemStack.EMPTY;
+        if (live && Visuals.ICONS.containsKey(f.id)) icon = Visuals.ICONS.get(f.id).get();
+        double bar = live && f.bar != null && !b.minimized() ? f.bar.getAsDouble() : -1;
         int count = b.minimized() ? 1 : lines.length;
+        int left = icon.isEmpty() ? 6 : 24;
         int w = 0;
         for (int i = 0; i < count; i++) w = Math.max(w, font.width(lines[i]));
-        w += 8;
-        int h = count * 10 + 6;
+        w += left + 5;
+        int h = Math.max(count * 10 + 6, icon.isEmpty() ? 0 : 20) + (bar >= 0 ? 4 : 0);
+        if (custom != null) { w = custom.width(); h = custom.height(); }
         int sw = Math.round(w * b.scale()), sh = Math.round(h * b.scale());
         int x = Math.min(Math.round(b.x() * g.guiWidth()), Math.max(0, g.guiWidth() - sw));
         int y = Math.min(Math.round(b.y() * g.guiHeight()), Math.max(0, g.guiHeight() - sh));
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(b.scale());
-        if (b.background()) g.fill(0, 0, w, h, alpha(t.panel(), b.opacity() * .75f));
-        int color = alpha(b.color() == 0 ? t.text() : Theme.TEXT[b.color()], b.opacity());
-        for (int i = 0; i < count; i++) g.text(font, lines[i], 4, 4 + i * 10, color);
+        if (b.background()) {
+            t.card(g, 0, 0, w, h, alpha(t.panel(), b.opacity() * .8f), alpha(t.border(), b.opacity() * .8f));
+            g.fill(1, 3, 3, h - 3, alpha(t.accent(), b.opacity()));
+        }
+        if (custom != null) {
+            custom.draw().accept(g);
+        } else {
+            int color = alpha(b.color() == 0 ? t.text() : Theme.TEXT[b.color()], b.opacity());
+            if (!icon.isEmpty()) g.item(icon, 5, (h - 16) / 2);
+            for (int i = 0; i < count; i++) {
+                int colon = b.color() == 0 ? lines[i].indexOf(": ") : -1;
+                if (colon < 0) {
+                    g.text(font, lines[i], left, 4 + i * 10, color);
+                } else {
+                    String label = lines[i].substring(0, colon + 2);
+                    g.text(font, label, left, 4 + i * 10, alpha(t.accent(), b.opacity()));
+                    g.text(font, lines[i].substring(colon + 2), left + font.width(label), 4 + i * 10, color);
+                }
+            }
+            if (bar >= 0) {
+                int full = w - 10;
+                g.fill(5, h - 5, 5 + full, h - 3, alpha(0x80000000, b.opacity()));
+                g.fill(5, h - 5, 5 + (int) Math.round(full * Math.min(1, bar)), h - 3, alpha(bar < .25 ? 0xFFFF6B6B : t.accent(), b.opacity()));
+            }
+        }
         g.pose().popMatrix();
         return new Rect(f, x, y, sw, sh);
     }

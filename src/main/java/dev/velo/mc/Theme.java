@@ -1,19 +1,40 @@
 package dev.velo.mc;
 
-/** Flat colors only: no blur, shaders or textures. */
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+/** Gradients and flat fills only: no blur, shaders or textures. */
 record Theme(String name, int background, int panel, int border, int accent, int on, int text, int dim) {
     static final Theme[] ALL = {
-            new Theme("Frost", 0xC00B1426, 0xF0132240, 0xFF5B7FB0, 0xFF7FDBFF, 0xFF3FB8E0, 0xFFF2F8FF, 0xFFA9BDD8),
-            new Theme("Aurora", 0xC0100E26, 0xF01D1A40, 0xFF7A72B8, 0xFFC3B5FF, 0xFF8B7BE8, 0xFFF6F4FF, 0xFFBDB6DC),
-            new Theme("Glacier", 0xC0081C22, 0xF00F2E36, 0xFF4F9CA8, 0xFF9FF3EA, 0xFF2FB9AA, 0xFFF0FFFD, 0xFFA5CCCC),
-            new Theme("Silver", 0xC015171C, 0xF022262E, 0xFF8C96A8, 0xFFDDE6F2, 0xFF7C8BA5, 0xFFFFFFFF, 0xFFB9C0CC),
+            new Theme("Frost", 0xD0081020, 0xE8132442, 0xFF34507C, 0xFF7FDBFF, 0xFF2FA8D8, 0xFFF2F8FF, 0xFF93ABCB),
+            new Theme("Aurora", 0xD00D0B22, 0xE81D1942, 0xFF4B4488, 0xFFC3B5FF, 0xFF7D69E0, 0xFFF6F4FF, 0xFFAEA6D2),
+            new Theme("Glacier", 0xD005181E, 0xE80E2E36, 0xFF2C6470, 0xFF8FF5E8, 0xFF1FA697, 0xFFF0FFFD, 0xFF93BFC0),
+            new Theme("Silver", 0xD0101216, 0xE8232730, 0xFF4E5666, 0xFFE4ECF7, 0xFF66789A, 0xFFFFFFFF, 0xFFAAB2C0),
             new Theme("Low Resource", 0xFF000000, 0xFF151515, 0xFF666666, 0xFFFFFFFF, 0xFF2E7D32, 0xFFFFFFFF, 0xFFBBBBBB),
+            new Theme("Midnight Ice", 0xE0020610, 0xF00A1326, 0xFF1F3A66, 0xFF4DA8FF, 0xFF1F6FD6, 0xFFE8F1FF, 0xFF7F93B5),
+            new Theme("Sakura Frost", 0xD01C0E1C, 0xE8351C36, 0xFF70436C, 0xFFFFB3D9, 0xFFD45C9C, 0xFFFFF2F9, 0xFFCBA4BD),
     };
-    /** HUD text colors selectable per element; index 0 follows the theme. */
     static final int[] TEXT = {0, 0xFFFFFFFF, 0xFF7FDBFF, 0xFFC3B5FF, 0xFFC7D0DC, 0xFF8DF5A3, 0xFFFFD86B, 0xFFFF8080};
 
     static Theme current() {
         int i = (int) VeloClient.config.getFloat("theme", 0, 0, ALL.length - 1);
         return ALL[i];
+    }
+
+    boolean flat() { return name.equals("Low Resource"); }
+
+    /** Rounded panel with a soft top highlight. */
+    void card(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int edge) {
+        g.fill(x + 2, y, x + w - 2, y + 1, edge);
+        g.fill(x + 2, y + h - 1, x + w - 2, y + h, edge);
+        g.fill(x, y + 2, x + 1, y + h - 2, edge);
+        g.fill(x + w - 1, y + 2, x + w, y + h - 2, edge);
+        g.fill(x + 1, y + 1, x + 2, y + 2, edge);
+        g.fill(x + w - 2, y + 1, x + w - 1, y + 2, edge);
+        g.fill(x + 1, y + h - 2, x + 2, y + h - 1, edge);
+        g.fill(x + w - 2, y + h - 2, x + w - 1, y + h - 1, edge);
+        g.fill(x + 2, y + 1, x + w - 2, y + h - 1, fill);
+        g.fill(x + 1, y + 2, x + 2, y + h - 2, fill);
+        g.fill(x + w - 2, y + 2, x + w - 1, y + h - 2, fill);
+        if (!flat()) g.fillGradient(x + 2, y + 1, x + w - 2, y + h / 2, 0x18FFFFFF, 0x00FFFFFF);
     }
 }
