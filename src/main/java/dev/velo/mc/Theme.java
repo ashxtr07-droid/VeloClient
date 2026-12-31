@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /** Gradients and flat fills only: no blur, shaders or textures. */
 record Theme(String name, int background, int panel, int border, int accent, int on, int text, int dim) {
     static final Theme[] ALL = {
+            new Theme("Black Ice", 0xD0000000, 0xE80C0E12, 0xFF262C36, 0xFF8FDCFF, 0xFF2B8FC4, 0xFFFFFFFF, 0xFF8C96A6),
             new Theme("Frost", 0xD0081020, 0xE8132442, 0xFF34507C, 0xFF7FDBFF, 0xFF2FA8D8, 0xFFF2F8FF, 0xFF93ABCB),
             new Theme("Aurora", 0xD00D0B22, 0xE81D1942, 0xFF4B4488, 0xFFC3B5FF, 0xFF7D69E0, 0xFFF6F4FF, 0xFFAEA6D2),
             new Theme("Glacier", 0xD005181E, 0xE80E2E36, 0xFF2C6470, 0xFF8FF5E8, 0xFF1FA697, 0xFFF0FFFD, 0xFF93BFC0),

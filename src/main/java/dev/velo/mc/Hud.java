@@ -42,6 +42,7 @@ final class Hud {
         Theme t = Theme.current();
         boolean live = mc.player != null;
         Visuals.Panel custom = live && !b.minimized() ? Visuals.PANELS.get(f.id) : null;
+        if (custom != null && custom.width().getAsInt() == 0) custom = null;
         ItemStack icon = ItemStack.EMPTY;
         if (live && Visuals.ICONS.containsKey(f.id)) icon = Visuals.ICONS.get(f.id).get();
         double bar = live && f.bar != null && !b.minimized() ? f.bar.getAsDouble() : -1;
@@ -51,16 +52,17 @@ final class Hud {
         for (int i = 0; i < count; i++) w = Math.max(w, font.width(lines[i]));
         w += left + 5;
         int h = Math.max(count * 10 + 6, icon.isEmpty() ? 0 : 20) + (bar >= 0 ? 4 : 0);
-        if (custom != null) { w = custom.width(); h = custom.height(); }
+        if (custom != null) { w = custom.width().getAsInt(); h = custom.height().getAsInt(); }
         int sw = Math.round(w * b.scale()), sh = Math.round(h * b.scale());
         int x = Math.min(Math.round(b.x() * g.guiWidth()), Math.max(0, g.guiWidth() - sw));
         int y = Math.min(Math.round(b.y() * g.guiHeight()), Math.max(0, g.guiHeight() - sh));
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(b.scale());
-        if (b.background()) {
-            t.card(g, 0, 0, w, h, alpha(t.panel(), b.opacity() * .8f), alpha(t.border(), b.opacity() * .8f));
-            g.fill(1, 3, 3, h - 3, alpha(t.accent(), b.opacity()));
+        // flat dark box with a thin ice line along the bottom
+        if (b.background() && (custom == null || custom.card())) {
+            t.card(g, 0, 0, w, h, alpha(t.panel(), b.opacity() * .7f), alpha(t.panel(), b.opacity() * .35f));
+            g.fill(4, h - 1, w - 4, h, alpha(t.accent(), b.opacity() * .7f));
         }
         if (custom != null) {
             custom.draw().accept(g);

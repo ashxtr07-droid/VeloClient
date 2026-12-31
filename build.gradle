@@ -17,7 +17,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_25
 }
 
-jar { from 'LICENSE' }
+jar { from 'LICENSE', 'THIRD_PARTY.md' }
 
 tasks.register('coreTest', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath

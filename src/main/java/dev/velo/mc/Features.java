@@ -88,6 +88,9 @@ final class Features {
         leftWas = l; rightWas = r;
     }
 
+    int leftCps() { return cps(lClicks); }
+    int rightCps() { return cps(rClicks); }
+
     private static int cps(long[] ring) {
         long cut = System.currentTimeMillis() - 1000;
         int n = 0;

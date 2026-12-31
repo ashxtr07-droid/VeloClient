@@ -40,6 +40,8 @@ final class Extras {
         e.hiders();
         e.settings();
         e.actions();
+        Widgets.register(reg);
+        reg.add(new Feature("motionblur", "Motion Blur", "Smooths camera movement. Right-click to set strength. Costs some FPS.", Category.VISUALS, Kind.TOGGLE));
     }
 
     private int count(Predicate<ItemStack> test) {
@@ -114,7 +116,7 @@ final class Extras {
         });
 
         f.info("invpreview", "Inventory Preview", "Your main inventory, always visible.", U, () -> Features.one("Inventory"));
-        Visuals.PANELS.put("invpreview", new Visuals.Panel(166, 58, g -> {
+        Visuals.PANELS.put("invpreview", new Visuals.Panel(() -> 166, () -> 58, true, g -> {
             for (int i = 0; i < 27; i++) {
                 ItemStack s = mc.player.getInventory().getItem(i + 9);
                 int x = 3 + i % 9 * 18, y = 3 + i / 9 * 18;
@@ -125,7 +127,7 @@ final class Extras {
         }));
         f.info("armorpanel", "Armor Overview", "Armor and hands as icons with durability.", P, () -> Features.one("Armor"));
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
-        Visuals.PANELS.put("armorpanel", new Visuals.Panel(112, 22, g -> {
+        Visuals.PANELS.put("armorpanel", new Visuals.Panel(() -> 112, () -> 22, true, g -> {
             for (int i = 0; i < slots.length; i++) {
                 ItemStack s = mc.player.getItemBySlot(slots[i]);
                 g.item(s, 3 + i * 18, 3);

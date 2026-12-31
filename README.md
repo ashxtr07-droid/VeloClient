@@ -1,4 +1,4 @@
-# VeloClient 0.2.0 (Minecraft 26.2, Fabric, client-side)
+# VeloClient 0.3.0 (Minecraft 26.2, Fabric, client-side)
 
 **Status:** builds on GitHub Actions and core tests pass. Not yet play-tested.
 
@@ -14,7 +14,8 @@ Put the JAR (not the `-sources` one) and Fabric API 0.161.2+26.2 in `mods/`, wit
 Right Alt opens Customize HUD. Rebind it in VeloClient Settings or Options > Controls.
 Drag to move, scroll to resize, shift-click to select several, hover for the minimise button.
 
-## Features (148; target is 150)
+## Features (149; target is 150)
+- Motion Blur
 - FPS Counter
 - Memory Usage
 - Coordinates
@@ -165,7 +166,7 @@ Drag to move, scroll to resize, shift-click to select several, hover for the min
 - Zoom
 
 ## Compatibility
-No mixins and no bundled mods. Some HUD features replace vanilla HUD layers through Fabric API. Sodium, Lithium and Mod Menu are expected to coexist but are untested.
+One mixin (motion blur, adapted from NovaBlur, see THIRD_PARTY.md) and no bundled mods. Some HUD features replace vanilla HUD layers through Fabric API. Sodium, Lithium and Mod Menu are expected to coexist but are untested.
 No optional integrations yet.
 
 ## Known limitations

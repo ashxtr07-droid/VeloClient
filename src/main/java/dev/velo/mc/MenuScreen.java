@@ -22,6 +22,8 @@ final class MenuScreen extends BaseScreen {
     private String search = "", message = "";
     private int scroll, columns = 1;
     private boolean binding;
+    private record CardRect(int x, int y, int w, int h, Feature feature) {}
+    private final List<CardRect> cards = new ArrayList<>();
 
     MenuScreen() { super("VeloClient"); }
 
@@ -29,6 +31,7 @@ final class MenuScreen extends BaseScreen {
 
     @Override
     void draw(GuiGraphicsExtractor g, int mx, int my) {
+        cards.clear();
         Theme t = Theme.current();
         g.fillGradient(0, 0, width, height, t.background(), t.flat() ? t.background() : Hud.alpha(t.on(), .55f));
         if (motion()) snow(g);
@@ -104,10 +107,13 @@ final class MenuScreen extends BaseScreen {
             boolean fav = VeloClient.config.getBool("fav." + f.id, false);
             boolean hover = mx >= x && my >= y && mx < x + cardW && my < y + cardH;
             t.card(g, x, y, cardW, cardH, t.panel(), hover ? t.accent() : on ? t.on() : t.border());
+            cards.add(new CardRect(x, y, cardW, cardH, f));
             if (on) g.fill(x + 1, y + 4, x + 3, y + cardH - 4, t.accent());
             g.text(font, font.plainSubstrByWidth(f.name, cardW - 26), x + 7, y + 6, t.text());
             g.text(font, font.plainSubstrByWidth(f.description, cardW - 12), x + 7, y + 18, t.dim());
-            g.text(font, f.category.name(), x + 7, y + 31, Hud.alpha(t.accent(), .6f));
+            boolean settings = FeatureSettingsScreen.has(f);
+            g.text(font, settings ? "\u2699 right-click" : f.category.name(), x + 7, y + 31, Hud.alpha(t.accent(), .6f));
+            if (settings) area(x + 4, y + 28, Math.max(20, cardW - 50), 14, () -> open(f));
             g.text(font, fav ? "\u2605" : "\u2606", x + cardW - 14, y + 6, fav ? 0xFFFFD86B : t.dim());
             area(x + cardW - 18, y + 2, 16, 16, () -> VeloClient.config.set("fav." + f.id, !fav));
             if (action) button(g, x + cardW - 40, y + cardH - 17, 34, 13, "Run", false, mx, my, () -> VeloClient.toggle(f));
@@ -121,6 +127,22 @@ final class MenuScreen extends BaseScreen {
             g.fill(width - 4, y, width - 2, y + barH, t.accent());
         }
         if (tip != null) g.setTooltipForNextFrame(font, net.minecraft.network.chat.Component.literal(tip.description), mx, my);
+    }
+
+    private void open(Feature f) { minecraft.gui.setScreen(new FeatureSettingsScreen(f)); }
+
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean doubleClick) {
+        if (e.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            for (CardRect c : cards) {
+                if (e.x() >= c.x() && e.y() >= c.y() && e.x() < c.x() + c.w() && e.y() < c.y() + c.h() && FeatureSettingsScreen.has(c.feature())) {
+                    open(c.feature());
+                    return true;
+                }
+            }
+            return true;
+        }
+        return super.mouseClicked(e, doubleClick);
     }
 
     private void toggle(GuiGraphicsExtractor g, int x, int y, boolean on, Runnable run) {

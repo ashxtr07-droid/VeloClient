@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Game-side drawing data, kept out of the pure core. */
 final class Visuals {
-    record Panel(int width, int height, Consumer<GuiGraphicsExtractor> draw) {}
+    record Panel(java.util.function.IntSupplier width, java.util.function.IntSupplier height, boolean card, Consumer<GuiGraphicsExtractor> draw) {}
     /** Item shown beside a HUD element. */
     static final Map<String, Supplier<ItemStack>> ICONS = new HashMap<>();
     /** HUD elements that draw items instead of text. */
