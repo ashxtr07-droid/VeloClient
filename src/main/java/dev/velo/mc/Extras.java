@@ -53,8 +53,7 @@ final class Extras {
     }
     private void stock(String id, String name, String desc, String label, Item icon, Predicate<ItemStack> test) {
         f.info(id, name, desc, Category.PVP, () -> Features.one(label + ": " + count(test)));
-        ItemStack shown = new ItemStack(icon);
-        Visuals.ICONS.put(id, () -> shown);
+        Visuals.ICONS.put(id, () -> new ItemStack(icon));
     }
 
     private void info() {
