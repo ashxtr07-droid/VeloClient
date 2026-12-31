@@ -78,6 +78,7 @@ public final class VeloClient implements ClientModInitializer {
 
     static void toggle(Feature f) {
         recent(f);
+        Hud.invalidate();
         if (f.kind == Feature.Kind.ACTION) { if (f.action != null) f.action.run(); return; }
         boolean now = !enabled(f);
         config.set("on." + f.id, now);

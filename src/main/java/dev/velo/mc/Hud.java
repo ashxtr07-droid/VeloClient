@@ -12,18 +12,35 @@ final class Hud {
         boolean has(double mx, double my) { return mx >= x && my >= y && mx < x + w && my < y + h; }
     }
 
+    private static final java.util.List<Feature> ACTIVE = new java.util.ArrayList<>();
+    private static final java.util.List<java.util.function.Consumer<GuiGraphicsExtractor>> ACTIVE_OVERLAYS = new java.util.ArrayList<>();
+    private static final java.util.Map<Feature, String[]> LINES = new java.util.HashMap<>();
+    private static long refreshedAt;
+
+    static void invalidate() { refreshedAt = 0; }
+
+    private static void refresh() {
+        long now = System.currentTimeMillis();
+        if (now - refreshedAt < 100) return;
+        refreshedAt = now;
+        ACTIVE.clear();
+        ACTIVE_OVERLAYS.clear();
+        LINES.clear();
+        for (Feature f : VeloClient.registry.all()) {
+            if (f.kind == Feature.Kind.HUD && VeloClient.enabled(f)) ACTIVE.add(f);
+        }
+        Visuals.OVERLAYS.forEach((id, overlay) -> {
+            if (VeloClient.enabled(VeloClient.registry.get(id))) ACTIVE_OVERLAYS.add(overlay);
+        });
+    }
+
     /** Draws enabled elements; in the editor, hidden-when-empty ones show their name so they can be moved. */
     static void draw(GuiGraphicsExtractor g, boolean editing) {
+        refresh();
         if (!editing && Minecraft.getInstance().player != null) {
-            Visuals.OVERLAYS.forEach((id, overlay) -> {
-                if (VeloClient.enabled(VeloClient.registry.get(id))) overlay.accept(g);
-            });
+            for (var overlay : ACTIVE_OVERLAYS) overlay.accept(g);
         }
-        int index = 0;
-        for (Feature f : VeloClient.registry.all()) {
-            if (f.kind != Feature.Kind.HUD || !VeloClient.enabled(f)) continue;
-            element(g, f, index++, editing);
-        }
+        for (int i = 0; i < ACTIVE.size(); i++) element(g, ACTIVE.get(i), i, editing);
     }
 
     static Layout.Box box(Feature f, int index) {
@@ -31,7 +48,7 @@ final class Hud {
     }
 
     static Rect element(GuiGraphicsExtractor g, Feature f, int index, boolean editing) {
-        String[] lines = f.lines.get();
+        String[] lines = LINES.computeIfAbsent(f, k -> k.lines.get());
         if (lines.length == 0) {
             if (!editing) return null;
             lines = new String[] {f.name};

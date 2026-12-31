@@ -279,7 +279,8 @@ final class Features {
     }
     void count(String id, String name, String desc, String label, Item item) {
         info(id, name, desc, Category.PVP, () -> one(label + ": " + total(item)));
-        Visuals.ICONS.put(id, () -> new ItemStack(item));
+        ItemStack shown = new ItemStack(item);
+        Visuals.ICONS.put(id, () -> shown);
     }
     private void time(String id, String name, String pattern) {
         DateTimeFormatter f = DateTimeFormatter.ofPattern(pattern);
@@ -351,7 +352,58 @@ final class Features {
         if (sample instanceof Double) return (T) Double.valueOf(s);
         return (T) Boolean.valueOf(s);
     }
+    /** One switch over the vanilla video settings that cost the most. Old values are restored when off. */
+    private void boost() {
+        Feature f = reg.add(new Feature("fpsboost", "FPS Boost", "Lowers costly video settings and hides particles. Restores them when off.", Category.PERFORMANCE, Kind.TOGGLE));
+        f.onEnable = () -> {
+            var o = mc.options;
+            lower("rd", o.renderDistance(), Math.min(6, o.renderDistance().get()));
+            lower("sim", o.simulationDistance(), 5);
+            lower("shadow", o.entityShadows(), false);
+            lower("vsync", o.enableVsync(), false);
+            lower("limit", o.framerateLimit(), 260);
+            lower("ao", o.ambientOcclusion(), false);
+            lower("blend", o.biomeBlendRadius(), 0);
+            lower("entdist", o.entityDistanceScaling(), 0.5);
+            lower("menublur", o.menuBackgroundBlurriness(), 0);
+            choose("particles", o.particles(), "MINIMAL");
+            choose("clouds", o.cloudStatus(), "OFF");
+        };
+        f.onDisable = () -> {
+            var o = mc.options;
+            restore("rd", o.renderDistance(), 12);
+            restore("sim", o.simulationDistance(), 12);
+            restore("shadow", o.entityShadows(), true);
+            restore("vsync", o.enableVsync(), true);
+            restore("limit", o.framerateLimit(), 120);
+            restore("ao", o.ambientOcclusion(), true);
+            restore("blend", o.biomeBlendRadius(), 2);
+            restore("entdist", o.entityDistanceScaling(), 1.0);
+            restore("menublur", o.menuBackgroundBlurriness(), 5);
+            restoreChoice("particles", o.particles());
+            restoreChoice("clouds", o.cloudStatus());
+        };
+    }
+    private <T> void lower(String key, OptionInstance<T> o, T value) {
+        VeloClient.config.set("boost." + key, o.get());
+        o.set(value);
+    }
+    private <T> void restore(String key, OptionInstance<T> o, T sample) {
+        String saved = VeloClient.config.get("boost." + key, null);
+        if (saved != null) o.set(parse(saved, sample));
+    }
+    private <E extends Enum<E>> void choose(String key, OptionInstance<E> o, String name) {
+        E now = o.get();
+        VeloClient.config.set("boost." + key, now.name());
+        for (E e : now.getDeclaringClass().getEnumConstants()) if (e.name().equals(name)) o.set(e);
+    }
+    private <E extends Enum<E>> void restoreChoice(String key, OptionInstance<E> o) {
+        String saved = VeloClient.config.get("boost." + key, "");
+        for (E e : o.get().getDeclaringClass().getEnumConstants()) if (e.name().equals(saved)) o.set(e);
+    }
+
     private void toggles() {
+        boost();
         Category F = Category.PERFORMANCE, V = Category.VISUALS, G = Category.GAMEPLAY, A = Category.ACCESSIBILITY;
         option("lowrender", "Short Render Distance", "Sets render distance to 6 chunks.", F, () -> mc.options.renderDistance(), 6);
         option("lowsim", "Short Simulation Distance", "Sets simulation distance to 5 chunks.", F, () -> mc.options.simulationDistance(), 5);

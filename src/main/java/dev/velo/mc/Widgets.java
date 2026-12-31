@@ -73,7 +73,18 @@ final class Widgets {
         g.pose().popMatrix();
     }
 
+    private static List<MobEffectInstance> cached = List.of();
+    private static long cachedAt;
+
     private static List<MobEffectInstance> effects() {
+        long now = System.currentTimeMillis();
+        if (now - cachedAt >= 100) {
+            cachedAt = now;
+            cached = readEffects();
+        }
+        return cached;
+    }
+    private static List<MobEffectInstance> readEffects() {
         var p = Minecraft.getInstance().player;
         return p == null ? List.of() : p.getActiveEffects().stream().sorted((a, b) -> name(a).compareTo(name(b))).toList();
     }

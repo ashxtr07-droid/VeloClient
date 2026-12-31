@@ -40,6 +40,7 @@ final class Extras {
         e.hiders();
         e.settings();
         e.actions();
+        reg.add(new Feature("noparticles", "No Particles", "Stops new particles from appearing.", Category.PERFORMANCE, Kind.TOGGLE));
         Widgets.register(reg);
         reg.add(new Feature("motionblur", "Motion Blur", "Smooths camera movement. Right-click to set strength. Costs some FPS.", Category.VISUALS, Kind.TOGGLE));
     }
@@ -52,7 +53,8 @@ final class Extras {
     }
     private void stock(String id, String name, String desc, String label, Item icon, Predicate<ItemStack> test) {
         f.info(id, name, desc, Category.PVP, () -> Features.one(label + ": " + count(test)));
-        Visuals.ICONS.put(id, () -> new ItemStack(icon));
+        ItemStack shown = new ItemStack(icon);
+        Visuals.ICONS.put(id, () -> shown);
     }
 
     private void info() {
