@@ -279,8 +279,7 @@ final class Features {
     }
     void count(String id, String name, String desc, String label, Item item) {
         info(id, name, desc, Category.PVP, () -> one(label + ": " + total(item)));
-        ItemStack shown = new ItemStack(item);
-        Visuals.ICONS.put(id, () -> shown);
+        Visuals.ICONS.put(id, () -> new ItemStack(item));
     }
     private void time(String id, String name, String pattern) {
         DateTimeFormatter f = DateTimeFormatter.ofPattern(pattern);
